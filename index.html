@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knight Online | CZ Bowl Timer (Dispatch & Grudge)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        koDark: '#0b0e14',
+                        koCard: '#141923',
+                        koCardHover: '#1a212f',
+                        koBorder: '#242c3d',
+                    },
+                    animation: {
+                        'pulse-warning': 'pulseWarning 1.2s ease-in-out infinite',
+                        'pulse-ready': 'pulseReady 1.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        pulseWarning: {
+                            '0%, 100%': { borderColor: 'rgba(245, 158, 11, 0.9)', boxShadow: '0 0 18px rgba(245, 158, 11, 0.28)' },
+                            '50%': { borderColor: 'rgba(245, 158, 11, 0.35)', boxShadow: '0 0 4px rgba(245, 158, 11, 0.08)' },
+                        },
+                        pulseReady: {
+                            '0%, 100%': { borderColor: 'rgba(16, 185, 129, 0.95)', boxShadow: '0 0 22px rgba(16, 185, 129, 0.35)' },
+                            '50%': { borderColor: 'rgba(239, 68, 68, 0.85)', boxShadow: '0 0 16px rgba(239, 68, 68, 0.25)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Scrollbar özelleştirmesi */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0e14;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #242c3d;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="bg-koDark text-slate-100 min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Üst Kontrol Barı -->
+    <header class="sticky top-0 z-30 bg-[#0b0e14]/90 backdrop-blur-md border-b border-koBorder shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            
+            <!-- Sol: Logo & Başlık -->
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-orange-600 to-purple-700 flex items-center justify-center shadow-lg shadow-amber-900/30">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-orange-400 to-purple-400 bg-clip-text text-transparent">
+                            CZ BOWL TIMER
+                        </h1>
+                        <p class="text-[11px] sm:text-xs text-slate-400 font-medium">
+                            Knight Online • 4 Grudge (At) &amp; 6 Dispatch Takip Aracı
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Mobilde Saat -->
+                <div class="md:hidden text-right bg-koCard border border-koBorder rounded-lg px-2.5 py-1">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400">Saat</div>
+                    <div id="live-clock-mobile" class="font-mono text-sm font-bold text-amber-400 tabular-nums">00:00:00</div>
+                </div>
+            </div>
+
+            <!-- Sağ: Kontroller & Canlı Saat -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- Sıralama / Aktifleri Üste Taşı -->
+                <button id="toggle-sort-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all duration-150 bg-koCard border-koBorder text-slate-300 hover:bg-koCardHover hover:border-slate-600">
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+                    </svg>
+                    <span id="sort-label">Sıralama: Grup</span>
+                </button>
+
+                <!-- Sesli Uyarı Aç/Kapat -->
+                <button id="toggle-sound-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all duration-150 bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25">
+                    <svg id="sound-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="sound-icon-off" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                    <span id="sound-label">Ses: Açık</span>
+                </button>
+
+                <!-- Test Sesi -->
+                <button id="test-sound-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-koBorder bg-koCard text-slate-300 hover:bg-koCardHover hover:border-amber-500/40 hover:text-amber-300 transition-all duration-150" title="Uyarı sesini test et">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Test Sesi</span>
+                </button>
+
+                <!-- Hepsini Sıfırla -->
+                <button id="reset-all-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:border-red-500/50 transition-all duration-150">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span>Hepsini Sıfırla</span>
+                </button>
+
+                <!-- Masaüstü Canlı Saat -->
+                <div class="hidden md:flex items-center gap-2.5 bg-koCard border border-koBorder rounded-xl px-3.5 py-1.5 ml-1">
+                    <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                    <div class="leading-tight">
+                        <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Sistem Saati</div>
+                        <div id="live-clock" class="font-mono text-sm font-bold text-amber-400 tabular-nums">00:00:00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+        <!-- Özet / Bilgi Şeridi -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-koCard border border-koBorder rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-medium text-slate-400">Aktif Sayaç</div>
+                    <div id="stat-active" class="text-xl font-extrabold font-mono text-amber-400 tabular-nums">0</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-koCard border border-koBorder rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-medium text-slate-400">Yaklaşan (&lt;30s)</div>
+                    <div id="stat-soon" class="text-xl font-extrabold font-mono text-orange-400 tabular-nums">0</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-koCard border border-koBorder rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-medium text-slate-400">Çıktı / Hazır</div>
+                    <div id="stat-ready" class="text-xl font-extrabold font-mono text-emerald-400 tabular-nums">0</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="bg-koCard border border-koBorder rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-medium text-slate-400">Sıradaki Çıkış</div>
+                    <div id="stat-next" class="text-sm sm:text-base font-extrabold font-mono text-purple-300 truncate max-w-[120px] sm:max-w-[150px]">--:--</div>
+                </div>
+                <div class="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kullanım İpucu -->
+        <div class="text-xs text-slate-400 bg-koCard/60 border border-koBorder/80 rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span>💡 <strong>İpucu:</strong> Mob kesildiğinde karta veya <span class="text-amber-300 font-semibold">"Başlat"</span> butonuna tıkla. Çalışırken yanlışlıkla sıfırlanmaz; yenilemek için küçük <strong>Sıfırla</strong> ikonunu kullan.</span>
+            <span class="text-slate-500">Sayfa yenilense bile süreler kaydedilir (localStorage).</span>
+        </div>
+
+        <!-- Dinamik İçerik Alanı (Grup veya Sıralı Görünüm) -->
+        <div id="timers-container" class="space-y-8"></div>
+
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="border-t border-koBorder/70 py-4 text-center text-xs text-slate-500">
+        Knight Online Ronark Land (CZ) Bowl Takip Aracı • Tüm süreler yerel tarayıcıda saklanır.
+    </footer>
+
+    <!-- Süre Düzenleme Modalı -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-koCard border border-koBorder rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span id="modal-mob-name">Süreyi Düzenle</span>
+                </h3>
+                <button id="modal-close-btn" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-2">
+                <label for="modal-minutes-input" class="block text-xs font-medium text-slate-300">Respawn Süresi (Dakika)</label>
+                <input id="modal-minutes-input" type="number" min="1" max="180" step="0.5" class="w-full px-3.5 py-2.5 rounded-xl bg-koDark border border-koBorder text-slate-100 font-mono text-lg font-bold focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20">
+                <p class="text-[11px] text-slate-400">Değişiklik bir sonraki başlatmada geçerli olur.</p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button id="modal-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold border border-koBorder bg-koDark text-slate-300 hover:bg-slate-800 transition">
+                    İptal
+                </button>
+                <button id="modal-save-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 hover:from-amber-400 hover:to-orange-500 shadow-lg shadow-amber-900/20 transition">
+                    Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tümünü Sıfırla Onay Modalı (alert/confirm yerine) -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-koCard border border-red-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-100">Tüm Sayaçları Sıfırla</h3>
+                    <p class="text-xs text-slate-400">Çalışan tüm geri sayımlar durdurulacak ve başa alınacak.</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button id="reset-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold border border-koBorder bg-koDark text-slate-300 hover:bg-slate-800 transition">
+                    Vazgeç
+                </button>
+                <button id="reset-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-500 transition">
+                    Evet, Sıfırla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'ko_bowl_timer_state_v1';
+
+            // Varsayılan Mob Listesi
+            const DEFAULT_MOBS = [
+                // Grup 1: Grudge (At) - 4 Adet
+                { id: 'at_1', name: 'At 1', group: 'grudge', durationSec: 540 },   // 9 dk
+                { id: 'at_2', name: 'At 2', group: 'grudge', durationSec: 660 },   // 11 dk
+                { id: 'at_3', name: 'At 3', group: 'grudge', durationSec: 540 },   // 9 dk
+                { id: 'at_4', name: 'At 4', group: 'grudge', durationSec: 660 },   // 11 dk
+                // Grup 2: Dispatch - 6 Adet
+                { id: 'kose', name: 'Köşe', group: 'dispatch', durationSec: 240 },   // 4 dk
+                { id: 'cuce', name: 'Cüce', group: 'dispatch', durationSec: 360 },   // 6 dk
+                { id: 'zambak', name: 'Zambak', group: 'dispatch', durationSec: 240 }, // 4 dk
+                { id: 'karus', name: 'Karus', group: 'dispatch', durationSec: 360 }, // 6 dk
+                { id: 'human', name: 'Human', group: 'dispatch', durationSec: 360 }, // 6 dk
+                { id: 'karsi', name: 'Karşı', group: 'dispatch', durationSec: 240 }  // 4 dk
+            ];
+
+            // Uygulama Durumu
+            let state = {
+                soundEnabled: true,
+                sortMode: 'group', // 'group' | 'soonest'
+                mobs: DEFAULT_MOBS.map(m => ({
+                    ...m,
+                    endTime: null,       // timestamp (ms)
+                    status: 'idle',      // 'idle' | 'running' | 'warning' | 'ready'
+                    alertedReady: false, // 00:00 sesi çaldı mı
+                    alertedSoon: false   // 30 sn sesi çaldı mı (opsiyonel hafif bip)
+                }))
+            };
+
+            let editingMobId = null;
+            let audioCtx = null;
+
+            // --- Yardımcı Fonksiyonlar ---
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const saved = JSON.parse(raw);
+                    if (typeof saved.soundEnabled === 'boolean') state.soundEnabled = saved.soundEnabled;
+                    if (saved.sortMode === 'group' || saved.sortMode === 'soonest') state.sortMode = saved.sortMode;
+                    if (Array.isArray(saved.mobs)) {
+                        state.mobs = DEFAULT_MOBS.map(def => {
+                            const found = saved.mobs.find(s => s.id === def.id);
+                            if (!found) return { ...def, endTime: null, status: 'idle', alertedReady: false, alertedSoon: false };
+                            return {
+                                ...def,
+                                durationSec: typeof found.durationSec === 'number' && found.durationSec >= 60 ? found.durationSec : def.durationSec,
+                                endTime: typeof found.endTime === 'number' ? found.endTime : null,
+                                status: found.status || 'idle',
+                                alertedReady: !!found.alertedReady,
+                                alertedSoon: !!found.alertedSoon
+                            };
+                        });
+                    }
+                } catch (e) {
+                    console.warn('localStorage okuma hatası:', e);
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        soundEnabled: state.soundEnabled,
+                        sortMode: state.sortMode,
+                        mobs: state.mobs.map(m => ({
+                            id: m.id,
+                            durationSec: m.durationSec,
+                            endTime: m.endTime,
+                            status: m.status,
+                            alertedReady: m.alertedReady,
+                            alertedSoon: m.alertedSoon
+                        }))
+                    }));
+                } catch (e) {
+                    console.warn('localStorage yazma hatası:', e);
+                }
+            }
+
+            function ensureAudioContext() {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            // Web Audio API ile temiz uyarı sesi (type: 'ready' | 'soon' | 'test')
+            function playAlertSound(type = 'ready') {
+                if (!state.soundEnabled && type !== 'test') return;
+                try {
+                    ensureAudioContext();
+                    if (!audioCtx) return;
+
+                    const now = audioCtx.currentTime;
+
+                    if (type === 'soon') {
+                        // Kısa ve yumuşak tek bip (30 sn kala)
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(660, now);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.19);
+                    } else {
+                        // ÇIKTI! veya Test sesi: 2'li net yükselen ton
+                        const notes = [880, 1174.66]; // A5 -> D6
+                        notes.forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            const start = now + idx * 0.16;
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, start);
+                            gain.gain.setValueAtTime(0.18, start);
+                            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(start);
+                            osc.stop(start + 0.29);
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Ses çalınamadı:', e);
+                }
+            }
+
+            function formatMMSS(totalSeconds) {
+                const sec = Math.max(0, Math.ceil(totalSeconds));
+                const m = Math.floor(sec / 60);
+                const s = sec % 60;
+                return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+
+            function formatHHMMSS(timestamp) {
+                if (!timestamp) return '--:--:--';
+                const d = new Date(timestamp);
+                return [d.getHours(), d.getMinutes(), d.getSeconds()]
+                    .map(v => String(v).padStart(2, '0'))
+                    .join(':');
+            }
+
+            function formatMinutesLabel(durationSec) {
+                const mins = durationSec / 60;
+                return Number.isInteger(mins) ? `${mins} dk` : `${mins.toFixed(1)} dk`;
+            }
+
+            // --- Sayaç Eylemleri ---
+
+            function startMobTimer(mobId) {
+                ensureAudioContext();
+                const mob = state.mobs.find(m => m.id === mobId);
+                if (!mob) return;
+                mob.endTime = Date.now() + mob.durationSec * 1000;
+                mob.status = 'running';
+                mob.alertedReady = false;
+                mob.alertedSoon = false;
+                saveState();
+                render();
+            }
+
+            function resetMobTimer(mobId) {
+                const mob = state.mobs.find(m => m.id === mobId);
+                if (!mob) return;
+                mob.endTime = null;
+                mob.status = 'idle';
+                mob.alertedReady = false;
+                mob.alertedSoon = false;
+                saveState();
+                render();
+            }
+
+            function resetAllTimers() {
+                state.mobs.forEach(m => {
+                    m.endTime = null;
+                    m.status = 'idle';
+                    m.alertedReady = false;
+                    m.alertedSoon = false;
+                });
+                saveState();
+                render();
+            }
+
+            function openEditModal(mobId) {
+                const mob = state.mobs.find(m => m.id === mobId);
+                if (!mob) return;
+                editingMobId = mobId;
+                document.getElementById('modal-mob-name').textContent = `${mob.name} - Süreyi Düzenle`;
+                document.getElementById('modal-minutes-input').value = (mob.durationSec / 60);
+                const modal = document.getElementById('edit-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => document.getElementById('modal-minutes-input').select(), 50);
+            }
+
+            function closeEditModal() {
+                editingMobId = null;
+                const modal = document.getElementById('edit-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            function saveEditModal() {
+                if (!editingMobId) return;
+                const val = parseFloat(document.getElementById('modal-minutes-input').value);
+                if (isNaN(val) || val < 0.5 || val > 180) return;
+                const mob = state.mobs.find(m => m.id === editingMobId);
+                if (mob) {
+                    mob.durationSec = Math.round(val * 60);
+                    saveState();
+                }
+                closeEditModal();
+                render();
+            }
+
+            // --- Kart Oluşturma ---
+
+            function createMobCardHTML(mob, now) {
+                const isGrudge = mob.group === 'grudge';
+                const hasTimer = mob.endTime !== null;
+                const remainingSec = hasTimer ? Math.max(0, (mob.endTime - now) / 1000) : mob.durationSec;
+                const progressPct = hasTimer
+                    ? Math.min(100, Math.max(0, (1 - remainingSec / mob.durationSec) * 100))
+                    : 0;
+
+                // Duruma göre stiller
+                let cardClasses = 'bg-koCard border-koBorder hover:bg-koCardHover hover:border-slate-600';
+                let badgeHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">${formatMinutesLabel(mob.durationSec)}</span>`;
+                let timerTextColor = 'text-slate-300';
+                let barColor = isGrudge ? 'from-amber-500 to-orange-500' : 'from-purple-500 to-fuchsia-500';
+                let actionHint = 'Kestim / Başlat';
+
+                if (mob.status === 'running') {
+                    cardClasses = isGrudge
+                        ? 'bg-[#171d29] border-amber-500/40 shadow-lg shadow-amber-950/20'
+                        : 'bg-[#171d29] border-purple-500/40 shadow-lg shadow-purple-950/20';
+                    badgeHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${isGrudge ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' : 'bg-purple-500/15 text-purple-300 border-purple-500/30'} border">SAYIYOR</span>`;
+                    timerTextColor = isGrudge ? 'text-amber-300' : 'text-purple-300';
+                } else if (mob.status === 'warning') {
+                    cardClasses = 'bg-[#211b12] border-amber-500 animate-pulse-warning';
+                    badgeHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/50">YAKLAŞIYOR</span>`;
+                    timerTextColor = 'text-amber-400';
+                    barColor = 'from-amber-400 to-red-500';
+                } else if (mob.status === 'ready') {
+                    cardClasses = 'bg-[#11221c] border-emerald-500 animate-pulse-ready';
+                    badgeHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/60">ÇIKTI!</span>`;
+                    timerTextColor = 'text-emerald-400';
+                    barColor = 'from-emerald-400 to-emerald-500';
+                    actionHint = 'Tekrar Başlat';
+                }
+
+                const groupDot = isGrudge
+                    ? '<span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 shadow shadow-amber-500/50"></span>'
+                    : '<span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-purple-400 to-fuchsia-600 shadow shadow-purple-500/50"></span>';
+
+                return `
+                <div 
+                    class="group relative rounded-2xl border p-4 transition-all duration-200 select-none cursor-pointer flex flex-col justify-between gap-3 ${cardClasses}"
+                    data-card-id="${mob.id}"
+                    data-status="${mob.status}"
+                >
+                    <!-- Üst Satır: İsim, Grup ve Küçük İkonlar -->
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            ${groupDot}
+                            <h3 class="text-lg font-extrabold text-white tracking-tight truncate">${mob.name}</h3>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${badgeHTML}
+                        </div>
+                    </div>
+
+                    <!-- Orta: Büyük Geri Sayım & Çıkış Saati -->
+                    <div class="flex items-end justify-between gap-2 pt-1">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kalan Süre</div>
+                            <div class="font-mono text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums leading-none mt-0.5 ${timerTextColor}" data-time="${mob.id}">
+                                ${mob.status === 'ready' ? '00:00' : formatMMSS(remainingSec)}
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Çıkış Saati</div>
+                            <div class="font-mono text-sm font-bold text-slate-200 tabular-nums mt-0.5" data-eta="${mob.id}">
+                                ${hasTimer ? formatHHMMSS(mob.endTime) : '--:--:--'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- İlerleme Çubuğu -->
+                    <div class="w-full h-2 rounded-full bg-slate-900/90 border border-slate-800 overflow-hidden">
+                        <div 
+                            class="h-full rounded-full bg-gradient-to-r ${barColor} transition-all duration-300"
+                            style="width: ${mob.status === 'ready' ? 100 : progressPct.toFixed(1)}%"
+                            data-bar="${mob.id}"
+                        ></div>
+                    </div>
+
+                    <!-- Alt Satır: Aksiyon Butonları -->
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        ${(mob.status === 'idle' || mob.status === 'ready') ? `
+                            <button 
+                                type="button" 
+                                data-action="start" 
+                                data-id="${mob.id}"
+                                class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold uppercase tracking-wide transition-all duration-150 ${
+                                    mob.status === 'ready'
+                                    ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 shadow-lg shadow-emerald-900/30'
+                                    : isGrudge
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500 hover:text-slate-950'
+                                        : 'bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500 hover:text-white'
+                                }"
+                            >
+                                ${actionHint}
+                            </button>
+                        ` : `
+                            <span class="flex-1 text-[11px] font-medium text-slate-400">
+                                Süre işliyor (${formatMinutesLabel(mob.durationSec)})
+                            </span>
+                        `}
+
+                        <div class="flex items-center gap-1.5">
+                            <!-- Süreyi Düzenle -->
+                            <button 
+                                type="button" 
+                                data-action="edit" 
+                                data-id="${mob.id}"
+                                title="Süreyi düzenle"
+                                class="p-2 rounded-xl border border-koBorder bg-koDark text-slate-400 hover:text-amber-300 hover:border-amber-500/40 transition"
+                            >
+                                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                </svg>
+                            </button>
+
+                            <!-- Sıfırla / Yeniden Başlat -->
+                            <button 
+                                type="button" 
+                                data-action="reset" 
+                                data-id="${mob.id}"
+                                title="Sıfırla"
+                                class="p-2 rounded-xl border border-koBorder bg-koDark text-slate-400 hover:text-red-300 hover:border-red-500/40 transition ${hasTimer ? '' : 'opacity-40'}"
+                            >
+                                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // --- Render & Tick Döngüsü ---
+
+            function updateStatsAndClock(now) {
+                const timeStr = formatHHMMSS(now);
+                const desktopClock = document.getElementById('live-clock');
+                const mobileClock = document.getElementById('live-clock-mobile');
+                if (desktopClock) desktopClock.textContent = timeStr;
+                if (mobileClock) mobileClock.textContent = timeStr;
+
+                let activeCount = 0;
+                let soonCount = 0;
+                let readyCount = 0;
+                let nextMob = null;
+                let minRem = Infinity;
+
+                state.mobs.forEach(m => {
+                    if (m.status === 'running') activeCount++;
+                    if (m.status === 'warning') { activeCount++; soonCount++; }
+                    if (m.status === 'ready') readyCount++;
+
+                    if ((m.status === 'running' || m.status === 'warning') && m.endTime) {
+                        const rem = m.endTime - now;
+                        if (rem > 0 && rem < minRem) {
+                            minRem = rem;
+                            nextMob = m;
+                        }
+                    }
+                });
+
+                document.getElementById('stat-active').textContent = activeCount;
+                document.getElementById('stat-soon').textContent = soonCount;
+                document.getElementById('stat-ready').textContent = readyCount;
+                document.getElementById('stat-next').textContent = nextMob
+                    ? `${nextMob.name} (${formatMMSS(minRem / 1000)})`
+                    : (readyCount > 0 ? 'HAZIR!' : '--:--');
+            }
+
+            function render() {
+                const now = Date.now();
+                const container = document.getElementById('timers-container');
+
+                // Ses ve sıralama buton görünümlerini güncelle
+                const soundBtn = document.getElementById('toggle-sound-btn');
+                const soundLabel = document.getElementById('sound-label');
+                const iconOn = document.getElementById('sound-icon-on');
+                const iconOff = document.getElementById('sound-icon-off');
+                if (state.soundEnabled) {
+                    soundBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all duration-150 bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25';
+                    soundLabel.textContent = 'Ses: Açık';
+                    iconOn.classList.remove('hidden');
+                    iconOff.classList.add('hidden');
+                } else {
+                    soundBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all duration-150 bg-koCard border-koBorder text-slate-400 hover:bg-koCardHover';
+                    soundLabel.textContent = 'Ses: Kapalı';
+                    iconOn.classList.add('hidden');
+                    iconOff.classList.remove('hidden');
+                }
+
+                const sortLabel = document.getElementById('sort-label');
+                sortLabel.textContent = state.sortMode === 'group' ? 'Sıralama: Grup' : 'Sıralama: Yakında Çıkacak';
+
+                if (state.sortMode === 'soonest') {
+                    // Çıktı -> Yaklaşan/Çalışan (kalan süreye göre) -> Bekleyen
+                    const sorted = [...state.mobs].sort((a, b) => {
+                        const rank = s => s === 'ready' ? 0 : (s === 'warning' || s === 'running') ? 1 : 2;
+                        const rDiff = rank(a.status) - rank(b.status);
+                        if (rDiff !== 0) return rDiff;
+                        if (rank(a.status) === 1) return (a.endTime || 0) - (b.endTime || 0);
+                        return 0;
+                    });
+                    container.innerHTML = `
+                        <section class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-purple-300 flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-gradient-to-b from-amber-400 to-purple-500"></span>
+                                    Tüm Moblar (Yakında Çıkacaklara Göre)
+                                </h2>
+                                <span class="text-xs text-slate-400 font-mono">10 Mob</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                ${sorted.map(m => createMobCardHTML(m, now)).join('')}
+                            </div>
+                        </section>
+                    `;
+                } else {
+                    const grudgeMobs = state.mobs.filter(m => m.group === 'grudge');
+                    const dispatchMobs = state.mobs.filter(m => m.group === 'dispatch');
+
+                    container.innerHTML = `
+                        <!-- Grup 1: Grudge (At) -->
+                        <section class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-gradient-to-b from-amber-400 to-orange-600"></span>
+                                    Grudge (At) Grubu
+                                </h2>
+                                <span class="text-xs text-amber-300/70 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full font-mono font-semibold">4 Adet • 9-11 dk</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                ${grudgeMobs.map(m => createMobCardHTML(m, now)).join('')}
+                            </div>
+                        </section>
+
+                        <!-- Grup 2: Dispatch -->
+                        <section class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-purple-400 flex items-center gap-2">
+                                    <span class="w-2 h-5 rounded-full bg-gradient-to-b from-purple-400 to-fuchsia-600"></span>
+                                    Dispatch Grubu
+                                </h2>
+                                <span class="text-xs text-purple-300/70 bg-purple-500/10 border border-purple-500/20 px-2.5 py-0.5 rounded-full font-mono font-semibold">6 Adet • 4-6 dk</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${dispatchMobs.map(m => createMobCardHTML(m, now)).join('')}
+                            </div>
+                        </section>
+                    `;
+                }
+
+                updateStatsAndClock(now);
+            }
+
+            // Saniyelik güncelleme döngüsü
+            function tick() {
+                const now = Date.now();
+                let needsFullRender = false;
+                let stateChanged = false;
+
+                state.mobs.forEach(mob => {
+                    if (!mob.endTime || mob.status === 'idle') return;
+
+                    const remSec = (mob.endTime - now) / 1000;
+
+                    if (remSec <= 0) {
+                        if (mob.status !== 'ready') {
+                            mob.status = 'ready';
+                            needsFullRender = true;
+                            stateChanged = true;
+                        }
+                        if (!mob.alertedReady) {
+                            mob.alertedReady = true;
+                            stateChanged = true;
+                            playAlertSound('ready');
+                        }
+                    } else if (remSec <= 30) {
+                        if (mob.status !== 'warning') {
+                            mob.status = 'warning';
+                            needsFullRender = true;
+                            stateChanged = true;
+                        }
+                        if (!mob.alertedSoon) {
+                            mob.alertedSoon = true;
+                            stateChanged = true;
+                            playAlertSound('soon');
+                        }
+                    }
+
+                    // DOM üzerinden hızlı güncelleme (animasyon bozulmaması için)
+                    if (!needsFullRender) {
+                        const timeEl = document.querySelector(`[data-time="${mob.id}"]`);
+                        const barEl = document.querySelector(`[data-bar="${mob.id}"]`);
+                        if (timeEl) timeEl.textContent = formatMMSS(remSec);
+                        if (barEl) {
+                            const pct = Math.min(100, Math.max(0, (1 - remSec / mob.durationSec) * 100));
+                            barEl.style.width = `${pct.toFixed(1)}%`;
+                        }
+                    }
+                });
+
+                if (stateChanged) saveState();
+                if (needsFullRender) {
+                    render();
+                } else {
+                    updateStatsAndClock(now);
+                }
+            }
+
+            // --- Event Listeners ---
+
+            // Kart ve buton tıklamaları (Event Delegation)
+            document.getElementById('timers-container').addEventListener('click', (e) => {
+                const actionBtn = e.target.closest('[data-action]');
+                if (actionBtn) {
+                    e.stopPropagation();
+                    const action = actionBtn.dataset.action;
+                    const id = actionBtn.dataset.id;
+                    if (action === 'start') startMobTimer(id);
+                    else if (action === 'reset') resetMobTimer(id);
+                    else if (action === 'edit') openEditModal(id);
+                    return;
+                }
+
+                // Karta tıklandığında sadece idle veya ready ise başlat (yanlışlıkla sıfırlamayı önle)
+                const card = e.target.closest('[data-card-id]');
+                if (card) {
+                    const id = card.dataset.cardId;
+                    const status = card.dataset.status;
+                    if (status === 'idle' || status === 'ready') {
+                        startMobTimer(id);
+                    }
+                }
+            });
+
+            // Üst bar butonları
+            document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                if (state.soundEnabled) playAlertSound('soon');
+                saveState();
+                render();
+            });
+
+            document.getElementById('test-sound-btn').addEventListener('click', () => {
+                playAlertSound('test');
+            });
+
+            document.getElementById('toggle-sort-btn').addEventListener('click', () => {
+                state.sortMode = state.sortMode === 'group' ? 'soonest' : 'group';
+                saveState();
+                render();
+            });
+
+            // Hepsini sıfırla modalı
+            const resetModal = document.getElementById('reset-modal');
+            document.getElementById('reset-all-btn').addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+            document.getElementById('reset-cancel-btn').addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+            document.getElementById('reset-confirm-btn').addEventListener('click', () => {
+                resetAllTimers();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+
+            // Süre düzenleme modalı
+            document.getElementById('modal-close-btn').addEventListener('click', closeEditModal);
+            document.getElementById('modal-cancel-btn').addEventListener('click', closeEditModal);
+            document.getElementById('modal-save-btn').addEventListener('click', saveEditModal);
+            document.getElementById('modal-minutes-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') saveEditModal();
+                if (e.key === 'Escape') closeEditModal();
+            });
+
+            // Başlat
+            loadState();
+            render();
+            setInterval(tick, 250);
+        })();
+    </script>
+</body>
+</html>
